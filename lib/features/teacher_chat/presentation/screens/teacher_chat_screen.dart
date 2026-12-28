@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:compagnon_pedagogique/core/constants/app_constants.dart';
 import 'package:compagnon_pedagogique/core/di/injection_container.dart';
 import 'package:compagnon_pedagogique/core/theme/app_theme.dart';
+import 'package:compagnon_pedagogique/core/theme/theme_cubit.dart';
 import 'package:compagnon_pedagogique/core/utils/emoji_sanitizer.dart';
 import 'package:compagnon_pedagogique/core/utils/pdf_exporter.dart';
+import 'package:compagnon_pedagogique/core/widgets/plein_soleil_toggle_button.dart';
 import 'package:compagnon_pedagogique/features/model_manager/presentation/screens/model_setup_screen.dart';
 import 'package:compagnon_pedagogique/features/rag_engine/domain/document_chunk.dart';
 import 'package:compagnon_pedagogique/features/teacher_chat/data/edge_ai_llm_provider.dart';
@@ -15,6 +17,7 @@ import 'package:compagnon_pedagogique/features/teacher_chat/presentation/widgets
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ai_toolkit/flutter_ai_toolkit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_filex/open_filex.dart';
 
 class TeacherChatScreen extends StatefulWidget {
@@ -30,7 +33,8 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
   late final EdgeAiLlmProvider _provider;
   StreamSubscription<List<DocumentChunk>>? _sourcesSubscription;
   List<DocumentChunk> _activeSources = [];
-  bool _isPleinSoleil = false;
+  // Surcharge locale uniquement si l'écran est monté sans ThemeCubit global (tests isolés).
+  bool? _localPleinSoleilOverride;
 
   @override
   void initState() {
@@ -59,12 +63,27 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
     super.dispose();
   }
 
-  void _togglePleinSoleil() {
+  ThemeCubit? _maybeReadThemeCubit(BuildContext context) {
     try {
-      HapticFeedback.lightImpact();
-    } catch (_) {}
+      return context.read<ThemeCubit>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _resolvePleinSoleil(BuildContext context) {
+    return _localPleinSoleilOverride ?? context.designTokens.isPleinSoleil;
+  }
+
+  void _togglePleinSoleil(BuildContext context) {
+    final cubit = _maybeReadThemeCubit(context);
+    if (cubit != null) {
+      cubit.togglePleinSoleil();
+      return;
+    }
+    final current = _resolvePleinSoleil(context);
     setState(() {
-      _isPleinSoleil = !_isPleinSoleil;
+      _localPleinSoleilOverride = !current;
     });
   }
 
@@ -84,12 +103,16 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
   }
 
   void _showSourcesModal(BuildContext context) {
+    final isPleinSoleil = _resolvePleinSoleil(context);
+    final tokens =
+        isPleinSoleil ? AppDesignTokens.pleinSoleil : AppDesignTokens.standard;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _isPleinSoleil ? Colors.white : AppTheme.cardSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: tokens.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: tokens.lineStrong, width: tokens.borderWidth),
       ),
       builder: (ctx) {
         return DraggableScrollableSheet(
@@ -107,7 +130,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: tokens.lineStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -119,38 +142,44 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.auto_stories_rounded,
-                        color: AppTheme.primaryRoyalBlue,
+                        color: tokens.accent,
                         size: 22,
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Extraits des programmes officiels',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textDarkSlate,
+                            fontWeight: isPleinSoleil
+                                ? FontWeight.w800
+                                : FontWeight.bold,
+                            color: tokens.ink,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: Icon(Icons.close_rounded, color: tokens.ink),
                         onPressed: () => Navigator.of(ctx).pop(),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppTheme.dividerColor),
+                Divider(
+                  height: tokens.borderWidth,
+                  thickness: tokens.borderWidth,
+                  color: tokens.line,
+                ),
 
                 // Liste des sources RAG
                 Expanded(
                   child: _activeSources.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
                             'Aucun extrait pour cette requête.',
-                            style: TextStyle(color: AppTheme.textMutedSlate),
+                            style: TextStyle(color: tokens.inkSecondary),
                           ),
                         )
                       : ListView.separated(
@@ -164,15 +193,13 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                             return Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: _isPleinSoleil
-                                    ? Colors.white
-                                    : const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(16),
+                                color: isPleinSoleil
+                                    ? tokens.background
+                                    : tokens.backgroundSubtle,
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: _isPleinSoleil
-                                      ? Colors.black
-                                      : const Color(0xFFE2E8F0),
-                                  width: _isPleinSoleil ? 1.5 : 1.0,
+                                  color: tokens.line,
+                                  width: tokens.borderWidth,
                                 ),
                               ),
                               child: Column(
@@ -186,14 +213,20 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppTheme.primaryRoyalBlueLight,
+                                          color: tokens.accentSubtle,
                                           borderRadius:
                                               BorderRadius.circular(8),
+                                          border: isPleinSoleil
+                                              ? Border.all(
+                                                  color: tokens.accent,
+                                                  width: 1.5,
+                                                )
+                                              : null,
                                         ),
                                         child: Text(
                                           '${chunk.matiere} • ${chunk.niveau}',
-                                          style: const TextStyle(
-                                            color: AppTheme.primaryRoyalBlue,
+                                          style: TextStyle(
+                                            color: tokens.accent,
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -202,8 +235,8 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                                       const Spacer(),
                                       Text(
                                         'Page ${chunk.page}',
-                                        style: const TextStyle(
-                                          color: AppTheme.textMutedSlate,
+                                        style: TextStyle(
+                                          color: tokens.inkSecondary,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -214,9 +247,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                                   Text(
                                     chunk.content,
                                     style: TextStyle(
-                                      color: _isPleinSoleil
-                                          ? Colors.black
-                                          : AppTheme.textDarkSlate,
+                                      color: tokens.ink,
                                       fontSize: 13,
                                       height: 1.45,
                                     ),
@@ -355,25 +386,28 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
     }
   }
 
-  Widget _buildClarificationChipsBar() {
+  Widget _buildClarificationChipsBar(BuildContext context) {
     final suggestions = _provider.currentClarificationSuggestions;
     if (suggestions.isEmpty) return const SizedBox.shrink();
+    final isPleinSoleil = _resolvePleinSoleil(context);
+    final tokens =
+        isPleinSoleil ? AppDesignTokens.pleinSoleil : AppDesignTokens.standard;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: _isPleinSoleil
-            ? Colors.white
-            : const Color(0xFFF7F9FC).withAlpha(245),
+        color: isPleinSoleil
+            ? tokens.background
+            : tokens.backgroundSubtle.withAlpha(245),
         border: Border(
           top: BorderSide(
-            color: _isPleinSoleil ? Colors.black : const Color(0xFFE2E8F0),
-            width: 1,
+            color: tokens.line,
+            width: tokens.borderWidth,
           ),
           bottom: BorderSide(
-            color: _isPleinSoleil ? Colors.black : const Color(0xFFE2E8F0),
-            width: 1,
+            color: tokens.line,
+            width: tokens.borderWidth,
           ),
         ),
       ),
@@ -383,24 +417,21 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
           children: [
             for (final suggestion in suggestions) ...[
               ActionChip(
-                backgroundColor:
-                    _isPleinSoleil ? Colors.white : const Color(0xFFFFFFFF),
+                backgroundColor: tokens.chipBackground,
                 elevation: 0,
                 side: BorderSide(
-                  color:
-                      _isPleinSoleil ? Colors.black : const Color(0xFFBFDBFE),
-                  width: _isPleinSoleil ? 1.5 : 1.0,
+                  color: tokens.chipBorderColor,
+                  width: tokens.borderWidth,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(tokens.chipRadius),
                 ),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 label: Text(
                   suggestion,
                   style: TextStyle(
-                    color:
-                        _isPleinSoleil ? Colors.black : const Color(0xFF1A6FEE),
+                    color: isPleinSoleil ? tokens.ink : tokens.accent,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -417,8 +448,11 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = _isPleinSoleil ? Colors.white : const Color(0xFFF7F9FC);
-    final borderColor = _isPleinSoleil ? Colors.black : const Color(0xFFE2E8F0);
+    final isPleinSoleil = _resolvePleinSoleil(context);
+    final tokens =
+        isPleinSoleil ? AppDesignTokens.pleinSoleil : AppDesignTokens.standard;
+    final bgColor = isPleinSoleil ? tokens.background : tokens.backgroundSubtle;
+    final borderColor = tokens.line;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -426,17 +460,22 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
         preferredSize: const Size.fromHeight(66),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: tokens.background,
             border: Border(
               bottom: BorderSide(
                 color: borderColor,
-                width: _isPleinSoleil ? 1.5 : 1.0,
+                width: tokens.borderWidth,
               ),
             ),
           ),
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 4,
+                top: 6,
+                bottom: 6,
+              ),
               child: Row(
                 children: [
                   // Logo compact ~32px
@@ -451,18 +490,18 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryRoyalBlueLight,
+                          color: tokens.accentSubtle,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.school_rounded,
-                          color: AppTheme.primaryRoyalBlue,
+                          color: tokens.accent,
                           size: 20,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
 
                   // Titre & badge "● 100% Hors Ligne"
                   Expanded(
@@ -473,9 +512,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                         Text(
                           AppConstants.appName,
                           style: TextStyle(
-                            color: _isPleinSoleil
-                                ? Colors.black
-                                : const Color(0xFF0F172A),
+                            color: tokens.ink,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
@@ -492,24 +529,30 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.statusOfflineGreenLight,
+                              color: tokens.offlineGreenSubtle,
                               borderRadius: BorderRadius.circular(10),
+                              border: isPleinSoleil
+                                  ? Border.all(
+                                      color: tokens.offlineGreen,
+                                      width: 1.5,
+                                    )
+                                  : null,
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: Color(0xFF16A34A),
+                                    color: tokens.offlineGreen,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: SizedBox(width: 6, height: 6),
+                                  child: const SizedBox(width: 6, height: 6),
                                 ),
-                                SizedBox(width: 4),
+                                const SizedBox(width: 4),
                                 Text(
                                   '100% Hors Ligne',
                                   style: TextStyle(
-                                    color: Color(0xFF16A34A),
+                                    color: tokens.offlineGreen,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -532,15 +575,15 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: _isPleinSoleil
-                              ? Colors.white
-                              : const Color(0xFFE8F1FD),
+                          color: isPleinSoleil
+                              ? tokens.background
+                              : tokens.accentSubtle,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _isPleinSoleil
-                                ? Colors.black
+                            color: isPleinSoleil
+                                ? tokens.ink
                                 : const Color(0xFFBFDBFE),
-                            width: _isPleinSoleil ? 1.5 : 1.0,
+                            width: tokens.borderWidth,
                           ),
                         ),
                         child: Row(
@@ -549,9 +592,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                             Icon(
                               Icons.auto_stories_rounded,
                               size: 14,
-                              color: _isPleinSoleil
-                                  ? const Color(0xFF0D47A1)
-                                  : const Color(0xFF1A6FEE),
+                              color: tokens.accent,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -559,9 +600,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                                   ? '${_activeSources.length} sources'
                                   : '1 source',
                               style: TextStyle(
-                                color: _isPleinSoleil
-                                    ? const Color(0xFF0D47A1)
-                                    : const Color(0xFF1A6FEE),
+                                color: tokens.accent,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -570,61 +609,35 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                   ],
 
-                  // Commutateur Mode Plein Soleil (WCAG AAA)
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: _isPleinSoleil ? Colors.black : Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _isPleinSoleil
-                            ? Colors.black
-                            : const Color(0xFFE2E8F0),
-                      ),
-                    ),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      tooltip: _isPleinSoleil
-                          ? 'Désactiver le Mode Plein Soleil'
-                          : 'Mode Plein Soleil (WCAG AAA)',
-                      icon: Icon(
-                        _isPleinSoleil
-                            ? Icons.wb_sunny_rounded
-                            : Icons.wb_sunny_outlined,
-                        size: 19,
-                        color: _isPleinSoleil
-                            ? const Color(0xFFFDE047)
-                            : const Color(0xFF0F172A),
-                      ),
-                      onPressed: _togglePleinSoleil,
-                    ),
+                  // Commutateur global Mode Plein Soleil (WCAG AAA, ≥ 48×48 dp)
+                  PleinSoleilToggleButton(
+                    isPleinSoleil: isPleinSoleil,
+                    onPressed: () => _togglePleinSoleil(context),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
 
                   // Icône dossier/PDF -> SavedPdfsScreen
                   Container(
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: tokens.background,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: _isPleinSoleil
-                            ? Colors.black
-                            : const Color(0xFFE2E8F0),
+                        color: borderColor,
+                        width: tokens.borderWidth,
                       ),
                     ),
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       tooltip: 'Fiches PDF enregistrées',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.picture_as_pdf_outlined,
                         size: 19,
-                        color: Color(0xFF0F172A),
+                        color: tokens.ink,
                       ),
                       onPressed: () {
                         Navigator.of(context).push(
@@ -635,28 +648,27 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
 
                   // Icône paramètres/stockage -> ModelSetupScreen
                   Container(
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: tokens.background,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: _isPleinSoleil
-                            ? Colors.black
-                            : const Color(0xFFE2E8F0),
+                        color: borderColor,
+                        width: tokens.borderWidth,
                       ),
                     ),
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       tooltip: 'Paramètres & Modèles',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.tune_rounded,
                         size: 19,
-                        color: Color(0xFF0F172A),
+                        color: tokens.ink,
                       ),
                       onPressed: () {
                         Navigator.of(context).push(
@@ -695,17 +707,16 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                   fontWeight: FontWeight.w600,
                 ),
                 decoration: BoxDecoration(
-                  color:
-                      _isPleinSoleil ? Colors.black : const Color(0xFF1A6FEE),
+                  color: isPleinSoleil ? tokens.ink : tokens.accent,
                   borderRadius: const BorderRadius.all(Radius.circular(16)),
                 ),
               ),
               llmMessageStyle: LlmMessageStyle(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: tokens.background,
                   border: Border.all(
                     color: borderColor,
-                    width: _isPleinSoleil ? 1.5 : 1.0,
+                    width: tokens.borderWidth,
                   ),
                   borderRadius: const BorderRadius.all(Radius.circular(20)),
                 ),
@@ -724,7 +735,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
               if (response.trim().isEmpty) {
                 return GenerationStateIndicator(
                   phase: _provider.currentPhase,
-                  highContrast: _isPleinSoleil,
+                  highContrast: isPleinSoleil,
                 );
               }
 
@@ -734,7 +745,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                   MarkdownAnswerView(
                     content: response,
                     isStreaming: isActivelyGenerating,
-                    highContrast: _isPleinSoleil,
+                    highContrast: isPleinSoleil,
                   ),
                   // Afficher la barre d'outils animée à la fin de la génération (hors clarification et erreur)
                   if (!isClarification &&
@@ -744,7 +755,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
                     FinalActionsBar(
                       content: response,
                       onExportPdf: () => _exportMessageToPdf(response),
-                      highContrast: _isPleinSoleil,
+                      highContrast: isPleinSoleil,
                     ),
                   ],
                 ],
@@ -759,7 +770,7 @@ class _TeacherChatScreenState extends State<TeacherChatScreen> {
               left: 0,
               right: 0,
               bottom: 74,
-              child: _buildClarificationChipsBar(),
+              child: _buildClarificationChipsBar(context),
             ),
         ],
       ),

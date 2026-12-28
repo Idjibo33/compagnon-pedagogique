@@ -1,6 +1,7 @@
 import 'package:compagnon_pedagogique/core/constants/app_constants.dart';
 import 'package:compagnon_pedagogique/core/theme/app_theme.dart';
 import 'package:compagnon_pedagogique/core/utils/disk_space_checker.dart';
+import 'package:compagnon_pedagogique/core/widgets/plein_soleil_toggle_button.dart';
 import 'package:compagnon_pedagogique/features/model_manager/domain/model_status.dart';
 import 'package:compagnon_pedagogique/features/model_manager/presentation/cubit/model_manager_cubit.dart';
 import 'package:compagnon_pedagogique/features/model_manager/presentation/cubit/model_manager_state.dart';
@@ -35,19 +36,27 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
         ? SystemDiskSpaceChecker.formatBytes(availableBytes)
         : 'Inconnu';
 
+    final tokens = context.designTokens;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: tokens.lineStrong, width: tokens.borderWidth),
+        ),
+        title: Row(
           children: [
-            Icon(Icons.disc_full_rounded, color: AppTheme.errorRed, size: 28),
-            SizedBox(width: 10),
+            Icon(Icons.disc_full_rounded, color: tokens.dangerRed, size: 28),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Espace Disque Insuffisant',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: tokens.ink,
+                ),
               ),
             ),
           ],
@@ -56,53 +65,58 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Le fonctionnement du Compagnon Pédagogique hors-ligne nécessite au moins 1.5 Go d\'espace libre pour installer les modèles d\'intelligence artificielle.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: AppTheme.textDarkSlate,
+                color: tokens.ink,
               ),
             ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: tokens.dangerRedSubtle,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(
+                  color: tokens.isPleinSoleil
+                      ? tokens.dangerRed
+                      : const Color(0xFFFECACA),
+                  width: tokens.borderWidth,
+                ),
               ),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Espace disponible :',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textMutedSlate,
+                          color: tokens.inkSecondary,
                         ),
                       ),
                       Text(
                         availableStr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.errorRed,
+                          color: tokens.dangerRed,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Espace minimal requis :',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textMutedSlate,
+                          color: tokens.inkSecondary,
                         ),
                       ),
                       Text(
@@ -110,7 +124,7 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryRoyalBlue,
+                          color: tokens.accent,
                         ),
                       ),
                     ],
@@ -119,11 +133,11 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Veuillez libérer de l\'espace sur votre stockage interne (suppression de photos, vidéos ou applications inutilisées) puis réessayez.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textMutedSlate,
+                color: tokens.inkSecondary,
                 height: 1.3,
               ),
             ),
@@ -131,13 +145,6 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
         ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryRoyalBlue,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
             onPressed: () {
               Navigator.of(ctx).pop();
               _isStorageAlertShowing = false;
@@ -177,27 +184,38 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.designTokens;
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldBackground,
-      appBar: Navigator.of(context).canPop()
-          ? AppBar(
-              backgroundColor: Colors.white,
-              elevation: 0,
-              title: const Text(
-                'Gestion des Modèles',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textDarkSlate,
-                ),
-              ),
-              leading: IconButton(
-                icon:
-                    const Icon(Icons.arrow_back, color: AppTheme.textDarkSlate),
+      appBar: AppBar(
+        backgroundColor: tokens.background,
+        foregroundColor: tokens.ink,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        title: Text(
+          canPop ? 'Gestion des Modèles' : 'Installation hors ligne',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight:
+                tokens.isPleinSoleil ? FontWeight.w800 : FontWeight.w700,
+            color: tokens.ink,
+          ),
+        ),
+        leading: canPop
+            ? IconButton(
+                icon: Icon(Icons.arrow_back, color: tokens.ink),
                 onPressed: () => Navigator.of(context).pop(),
-              ),
-            )
-          : null,
+              )
+            : null,
+        actions: const [
+          PleinSoleilToggleButton(),
+          SizedBox(width: 4),
+        ],
+        shape: Border(
+          bottom: BorderSide(color: tokens.line, width: tokens.borderWidth),
+        ),
+      ),
       body: SafeArea(
         child: BlocConsumer<ModelManagerCubit, ModelManagerState>(
           listener: (context, state) {
@@ -244,27 +262,31 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                         width: 90,
                         height: 90,
                         decoration: BoxDecoration(
-                          color: AppTheme.cardSurface,
+                          color: tokens.background,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                              color: AppTheme.dividerColor, width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.primaryRoyalBlue
-                                  .withValues(alpha: 0.08),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                            color: tokens.line,
+                            width: tokens.borderWidth,
+                          ),
+                          boxShadow: tokens.isPleinSoleil
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color:
+                                        tokens.accent.withValues(alpha: 0.08),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Image.asset(
                           AppConstants.logoAssetPath,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, __, ___) => Icon(
                             Icons.school_rounded,
                             size: 48,
-                            color: AppTheme.primaryRoyalBlue,
+                            color: tokens.accent,
                           ),
                         ),
                       ),
@@ -272,22 +294,22 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                     const SizedBox(height: 20),
 
                     // Titre & Sous-titre
-                    const Text(
+                    Text(
                       AppConstants.appName,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppTheme.textDarkSlate,
+                        color: tokens.ink,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.5,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Assistant IA pédagogique 100 % autonome et hors ligne pour le primaire.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppTheme.textMutedSlate,
+                        color: tokens.inkSecondary,
                         fontSize: 14,
                         height: 1.4,
                       ),
@@ -302,40 +324,53 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      isReady
-                                          ? Icons.check_circle_rounded
-                                          : Icons.memory_rounded,
-                                      color: isReady
-                                          ? AppTheme.statusOfflineGreen
-                                          : AppTheme.primaryRoyalBlue,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      isReady
-                                          ? 'Modèles prêts pour utilisation'
-                                          : 'Installation des modèles IA',
-                                      style: const TextStyle(
-                                        color: AppTheme.textDarkSlate,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        isReady
+                                            ? Icons.check_circle_rounded
+                                            : Icons.memory_rounded,
+                                        color: isReady
+                                            ? tokens.offlineGreen
+                                            : tokens.accent,
+                                        size: 20,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          isReady
+                                              ? 'Modèles prêts pour utilisation'
+                                              : 'Installation des modèles IA',
+                                          style: TextStyle(
+                                            color: tokens.ink,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: isReady
-                                        ? AppTheme.statusOfflineGreenLight
-                                        : AppTheme.primaryRoyalBlueLight,
+                                        ? tokens.offlineGreenSubtle
+                                        : tokens.accentSubtle,
                                     borderRadius: BorderRadius.circular(12),
+                                    border: tokens.isPleinSoleil
+                                        ? Border.all(
+                                            color: isReady
+                                                ? tokens.offlineGreen
+                                                : tokens.accent,
+                                            width: 1.5,
+                                          )
+                                        : null,
                                   ),
                                   child: Text(
                                     isReady
@@ -343,8 +378,8 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                                         : '${(overallProgress * 100).toStringAsFixed(0)} %',
                                     style: TextStyle(
                                       color: isReady
-                                          ? AppTheme.statusOfflineGreen
-                                          : AppTheme.primaryRoyalBlue,
+                                          ? tokens.offlineGreen
+                                          : tokens.accent,
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -374,31 +409,33 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  isImporting
-                                      ? 'Copie locale en cours...'
-                                      : (isDownloading
-                                          ? 'Téléchargement avec reprise...'
-                                          : (isReady
-                                              ? 'Stockage local validé'
-                                              : 'Volume total requis : ~1.23 Go')),
-                                  style: const TextStyle(
-                                    color: AppTheme.textMutedSlate,
-                                    fontSize: 12,
+                                Expanded(
+                                  child: Text(
+                                    isImporting
+                                        ? 'Copie locale en cours...'
+                                        : (isDownloading
+                                            ? 'Téléchargement avec reprise...'
+                                            : (isReady
+                                                ? 'Stockage local validé'
+                                                : 'Volume total requis : ~1.23 Go')),
+                                    style: TextStyle(
+                                      color: tokens.inkSecondary,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   '${_formatBytes(state.totalCurrentBytes)} / ${_formatBytes(state.totalExpectedBytes)}',
-                                  style: const TextStyle(
-                                    color: AppTheme.textDarkSlate,
+                                  style: TextStyle(
+                                    color: tokens.ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
                             ),
-                            const Divider(
-                                height: 28, color: AppTheme.dividerColor),
+                            Divider(height: 28, color: tokens.line),
 
                             // Modèle 1 : LLM
                             _buildModelRow(
@@ -490,23 +527,26 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppTheme.cardSurface,
+                        color: tokens.background,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.dividerColor),
+                        border: Border.all(
+                          color: tokens.line,
+                          width: tokens.borderWidth,
+                        ),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(
                             Icons.info_outline_rounded,
                             size: 18,
-                            color: AppTheme.primaryRoyalBlue,
+                            color: tokens.accent,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Astuce zone rurale : demandez à un collègue ayant déjà l\'application de vous transférer les fichiers .gguf via Xender pour économiser vos données internet.',
                               style: TextStyle(
-                                color: AppTheme.textMutedSlate,
+                                color: tokens.inkSecondary,
                                 fontSize: 11,
                                 height: 1.35,
                               ),
@@ -530,9 +570,15 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
     required String sizeText,
     required ModelFileStatus? status,
   }) {
+    final tokens = context.designTokens;
     final isReady = status?.isReady ?? false;
     final isDownloading = status?.state == ModelDownloadState.downloading;
     final isError = status?.state == ModelDownloadState.error;
+    final statusColor = isReady
+        ? tokens.offlineGreen
+        : (isError
+            ? tokens.dangerRed
+            : (isDownloading ? tokens.accent : tokens.inkSecondary));
 
     return Row(
       children: [
@@ -545,13 +591,7 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                       ? Icons.downloading_rounded
                       : Icons.radio_button_unchecked_rounded)),
           size: 18,
-          color: isReady
-              ? AppTheme.statusOfflineGreen
-              : (isError
-                  ? AppTheme.errorRed
-                  : (isDownloading
-                      ? AppTheme.primaryRoyalBlue
-                      : AppTheme.textMutedSlate)),
+          color: statusColor,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -560,8 +600,8 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppTheme.textDarkSlate,
+                style: TextStyle(
+                  color: tokens.ink,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -572,7 +612,7 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                     : sizeText,
                 maxLines: 2,
                 style: TextStyle(
-                  color: isError ? AppTheme.errorRed : AppTheme.textMutedSlate,
+                  color: isError ? tokens.dangerRed : tokens.inkSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -588,13 +628,7 @@ class _ModelSetupScreenState extends State<ModelSetupScreen> {
                       ? '${((status?.progress ?? 0) * 100).toStringAsFixed(0)} %'
                       : 'En attente')),
           style: TextStyle(
-            color: isReady
-                ? AppTheme.statusOfflineGreen
-                : (isError
-                    ? AppTheme.errorRed
-                    : (isDownloading
-                        ? AppTheme.primaryRoyalBlue
-                        : AppTheme.textMutedSlate)),
+            color: statusColor,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),

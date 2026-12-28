@@ -24,7 +24,8 @@ Chaque fonctionnalité réside dans `lib/features/<nom_feature>/` avec son déco
 
 ### Principes transverses (`lib/core/`) :
 - `constants/` : Constantes immuables (chemins, tailles attendues, prompts).
-- `theme/` : Palette centralisée (Bleu Royal `#1A6FEE`, Blanc cassé `#F7F9FC`, Vert émeraude `#16A34A`).
+- `theme/` : Design System v2 (`AppTheme`, `AppDesignTokens`, `ThemeCubit`, `DashedRoundedRectangleBorder`) — Standard WCAG AA (Blanc pur `#FFFFFF`, Blanc cassé `#F7F9FC`, Encre `#0F172A`, Bleu Royal `#1A6FEE`, Vert hors ligne `#15803D`, Rouge erreur `#B91C1C`) et Plein Soleil WCAG AAA global (Blanc `#FFFFFF`, Noir `#000000`, Accent `#00338D`, Vert `#0A4F23`, Erreur `#991B1B`).
+- `widgets/` : Composants transverses légers (`PleinSoleilToggleButton`, `AppEmptyState`, `AppErrorBanner`).
 - `utils/` : Utilitaires réutilisables (exportateur PDF, formatters).
 - `di/` : Enregistrement GetIt ordonné (Singletons et Factories).
 
@@ -42,3 +43,11 @@ Chaque fonctionnalité réside dans `lib/features/<nom_feature>/` avec son déco
 - Formatter systématiquement le code avec `dart format`.
 - Utiliser `const` partout où c'est possible pour préserver les performances de rendu.
 - Tout nouveau composant doit être documenté avec des commentaires clairs en français.
+
+---
+
+## 5. Workflow Obligatoire Avant Développement (Doc-First & Prototype)
+Avant d'implémenter toute nouvelle fonctionnalité, tout nouvel écran ou toute refonte de design dans `lib/` :
+1. **Documentation & Architecture d'abord :** Mettre à jour ou rédiger la documentation nécessaire (descriptions fonctionnelles, règles `.agent/rules.md`, schémas `.agent/architecture.md`, et ADR dans `docs/decisions/` si la décision est structurante) ainsi que le suivi Notion.
+2. **Prototypage & Validation Design (`prototype`) :** Utiliser systématiquement la skill **`prototype`** (branche `UI` pour les écrans/interfaces, branche `LOGIC` pour les machines d'état et flux) afin de produire un prototype jetable permettant de discuter et valider le design avec l'utilisateur **avant** tout développement en production.
+3. **Intégration propre :** Une fois le design validé, intégrer uniquement la décision finale dans `lib/` et veiller à ne laisser aucun fichier de prototype jetable sur `main`.

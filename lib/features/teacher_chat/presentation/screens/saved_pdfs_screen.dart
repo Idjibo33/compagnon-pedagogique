@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:compagnon_pedagogique/core/theme/app_theme.dart';
 import 'package:compagnon_pedagogique/core/utils/pdf_exporter.dart';
+import 'package:compagnon_pedagogique/core/widgets/plein_soleil_toggle_button.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
@@ -179,32 +180,39 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.designTokens;
     final filtered = _filteredPdfFiles;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: tokens.background,
+        foregroundColor: tokens.ink,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Fiches PDF Sauvegardées',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: tokens.ink,
             fontSize: 17,
-            fontWeight: FontWeight.bold,
+            fontWeight:
+                tokens.isPleinSoleil ? FontWeight.w800 : FontWeight.bold,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
+          icon: Icon(Icons.arrow_back, color: tokens.ink),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
             tooltip: 'Actualiser',
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF0F172A)),
+            icon: Icon(Icons.refresh_rounded, color: tokens.ink),
             onPressed: _loadPdfs,
           ),
+          const PleinSoleilToggleButton(),
+          const SizedBox(width: 4),
         ],
+        shape: Border(
+          bottom: BorderSide(color: tokens.line, width: tokens.borderWidth),
+        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -218,31 +226,37 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                         Container(
                           width: 80,
                           height: 80,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.primaryRoyalBlueLight,
+                          decoration: BoxDecoration(
+                            color: tokens.accentSubtle,
                             shape: BoxShape.circle,
+                            border: tokens.isPleinSoleil
+                                ? Border.all(
+                                    color: tokens.ink,
+                                    width: tokens.borderWidth,
+                                  )
+                                : null,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.picture_as_pdf_outlined,
                             size: 40,
-                            color: AppTheme.primaryRoyalBlue,
+                            color: tokens.accent,
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Aucune fiche PDF enregistrée',
                           style: TextStyle(
-                            color: AppTheme.textDarkSlate,
+                            color: tokens.ink,
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Lorsque l\'assistant génère un cours ou exercice, cliquez sur le bouton "Exporter en PDF" pour retrouver vos fiches prêtes à imprimer ici.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppTheme.textMutedSlate,
+                            color: tokens.inkSecondary,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -255,7 +269,7 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                   children: [
                     // Barre de recherche et filtres
                     Container(
-                      color: Colors.white,
+                      color: tokens.background,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,14 +281,14 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                             },
                             decoration: InputDecoration(
                               hintText: 'Rechercher une fiche pédagogique...',
-                              hintStyle: const TextStyle(
+                              hintStyle: TextStyle(
                                 fontSize: 13,
-                                color: AppTheme.textMutedSlate,
+                                color: tokens.inkSecondary,
                               ),
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.search_rounded,
                                 size: 20,
-                                color: AppTheme.primaryRoyalBlue,
+                                color: tokens.accent,
                               ),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
@@ -287,14 +301,19 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                     )
                                   : null,
                               filled: true,
-                              fillColor: const Color(0xFFF1F5F9),
+                              fillColor: tokens.surfaceMuted,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 10,
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide.none,
+                                borderSide: tokens.isPleinSoleil
+                                    ? BorderSide(
+                                        color: tokens.ink,
+                                        width: tokens.borderWidth,
+                                      )
+                                    : BorderSide.none,
                               ),
                             ),
                           ),
@@ -313,13 +332,15 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                           _selectedFilter = PdfDateFilter.all);
                                     }
                                   },
-                                  selectedColor: AppTheme.primaryRoyalBlue,
+                                  selectedColor: tokens.isPleinSoleil
+                                      ? tokens.ink
+                                      : tokens.accent,
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: _selectedFilter == PdfDateFilter.all
                                         ? Colors.white
-                                        : AppTheme.textDarkSlate,
+                                        : tokens.ink,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -333,14 +354,16 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                           PdfDateFilter.today);
                                     }
                                   },
-                                  selectedColor: AppTheme.primaryRoyalBlue,
+                                  selectedColor: tokens.isPleinSoleil
+                                      ? tokens.ink
+                                      : tokens.accent,
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color:
                                         _selectedFilter == PdfDateFilter.today
                                             ? Colors.white
-                                            : AppTheme.textDarkSlate,
+                                            : tokens.ink,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -354,14 +377,16 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                           PdfDateFilter.thisWeek);
                                     }
                                   },
-                                  selectedColor: AppTheme.primaryRoyalBlue,
+                                  selectedColor: tokens.isPleinSoleil
+                                      ? tokens.ink
+                                      : tokens.accent,
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: _selectedFilter ==
                                             PdfDateFilter.thisWeek
                                         ? Colors.white
-                                        : AppTheme.textDarkSlate,
+                                        : tokens.ink,
                                   ),
                                 ),
                               ],
@@ -370,7 +395,11 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                         ],
                       ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    Divider(
+                      height: tokens.borderWidth,
+                      thickness: tokens.borderWidth,
+                      color: tokens.line,
+                    ),
 
                     // Liste des fiches ou état vide de recherche
                     Expanded(
@@ -381,27 +410,27 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.search_off_rounded,
                                       size: 48,
-                                      color: AppTheme.textMutedSlate,
+                                      color: tokens.inkSecondary,
                                     ),
                                     const SizedBox(height: 12),
-                                    const Text(
+                                    Text(
                                       'Aucune fiche trouvée',
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.textDarkSlate,
+                                        color: tokens.ink,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
-                                    const Text(
+                                    Text(
                                       'Modifiez vos termes de recherche ou réinitialisez les filtres.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.textMutedSlate,
+                                        color: tokens.inkSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 16),
@@ -447,10 +476,12 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFFFFF),
+                                      color: tokens.background,
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
-                                          color: const Color(0xFFE2E8F0)),
+                                        color: tokens.line,
+                                        width: tokens.borderWidth,
+                                      ),
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.all(16),
@@ -466,14 +497,13 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                 width: 44,
                                                 height: 44,
                                                 decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFE8F1FD),
+                                                  color: tokens.accentSubtle,
                                                   borderRadius:
                                                       BorderRadius.circular(12),
                                                 ),
-                                                child: const Icon(
+                                                child: Icon(
                                                   Icons.picture_as_pdf_rounded,
-                                                  color: Color(0xFF1A6FEE),
+                                                  color: tokens.accent,
                                                   size: 24,
                                                 ),
                                               ),
@@ -485,9 +515,8 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                   children: [
                                                     Text(
                                                       displayTitle,
-                                                      style: const TextStyle(
-                                                        color:
-                                                            Color(0xFF0F172A),
+                                                      style: TextStyle(
+                                                        color: tokens.ink,
                                                         fontSize: 15,
                                                         fontWeight:
                                                             FontWeight.bold,
@@ -497,36 +526,34 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                           TextOverflow.ellipsis,
                                                     ),
                                                     const SizedBox(height: 4),
-                                                    Row(
+                                                    Wrap(
+                                                      spacing: 8,
+                                                      crossAxisAlignment:
+                                                          WrapCrossAlignment
+                                                              .center,
                                                       children: [
                                                         Text(
                                                           _formatFileDate(
                                                               modifiedDate),
-                                                          style:
-                                                              const TextStyle(
-                                                            color: Color(
-                                                                0xFF64748B),
+                                                          style: TextStyle(
+                                                            color: tokens
+                                                                .inkSecondary,
                                                             fontSize: 12,
                                                           ),
                                                         ),
-                                                        const SizedBox(
-                                                            width: 8),
-                                                        const Text(
+                                                        Text(
                                                           '•',
                                                           style: TextStyle(
-                                                            color: Color(
-                                                                0xFF64748B),
+                                                            color: tokens
+                                                                .inkSecondary,
                                                           ),
                                                         ),
-                                                        const SizedBox(
-                                                            width: 8),
                                                         Text(
                                                           _formatFileSize(
                                                               fileSize),
-                                                          style:
-                                                              const TextStyle(
-                                                            color: Color(
-                                                                0xFF64748B),
+                                                          style: TextStyle(
+                                                            color: tokens
+                                                                .inkSecondary,
                                                             fontSize: 12,
                                                           ),
                                                         ),
@@ -537,14 +564,18 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                               ),
                                             ],
                                           ),
-                                          const Divider(
+                                          Divider(
                                             height: 24,
-                                            color: Color(0xFFE2E8F0),
+                                            thickness: tokens.borderWidth,
+                                            color: tokens.line,
                                           ),
                                           // Actions rapides : Ouvrir (open_filex) + Partager + Supprimer + Imprimer
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.end,
+                                          Wrap(
+                                            alignment: WrapAlignment.end,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 4,
+                                            runSpacing: 8,
                                             children: [
                                               IconButton(
                                                 tooltip:
@@ -553,7 +584,7 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                   Icons.share_outlined,
                                                   size: 20,
                                                 ),
-                                                color: const Color(0xFF64748B),
+                                                color: tokens.inkSecondary,
                                                 onPressed: () =>
                                                     PdfExporter.sharePdf(file),
                                               ),
@@ -563,18 +594,19 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                   Icons.delete_outline_rounded,
                                                   size: 20,
                                                 ),
-                                                color: AppTheme.errorRed,
+                                                color: tokens.dangerRed,
                                                 onPressed: () =>
                                                     _deletePdf(file),
                                               ),
-                                              const SizedBox(width: 4),
                                               OutlinedButton.icon(
                                                 style: OutlinedButton.styleFrom(
                                                   foregroundColor:
-                                                      AppTheme.primaryRoyalBlue,
-                                                  side: const BorderSide(
-                                                    color: AppTheme
-                                                        .primaryRoyalBlue,
+                                                      tokens.accent,
+                                                  side: BorderSide(
+                                                    color: tokens.isPleinSoleil
+                                                        ? tokens.ink
+                                                        : tokens.accent,
+                                                    width: tokens.borderWidth,
                                                   ),
                                                   padding: const EdgeInsets
                                                       .symmetric(
@@ -600,12 +632,12 @@ class _SavedPdfsScreenState extends State<SavedPdfsScreen> {
                                                   ),
                                                 ),
                                               ),
-                                              const SizedBox(width: 8),
                                               ElevatedButton.icon(
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor:
-                                                      const Color(0xFF1A6FEE),
-                                                  foregroundColor: Colors.white,
+                                                      tokens.accent,
+                                                  foregroundColor:
+                                                      tokens.onAccent,
                                                   elevation: 0,
                                                   padding: const EdgeInsets
                                                       .symmetric(

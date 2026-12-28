@@ -39,7 +39,15 @@
   - [x] Gestion miroir et nettoyage des PDF : suppression coordonnée dans le stockage interne et public, désactivation des avertissements de polices Helvetica via assainissement emoji
   - [x] Optimisation de l'ouverture PDF : résolution prioritaire de la copie publique `Documents/CompagnonPedagogique/` pour compatibilité maximale avec les visionneuses tierces sans restrictions SAF
 
-## Statut Final - Validation Complète (Mission 1, 2, 3, E2E & Phase 1 - Revue et Durcissement)
+## Sprint 1 — Refonte UX/UI & Identité Terrain Rural (En cours)
+
+- [x] **`[UX-01]`** (Validé) — Audit UX terrain (`docs/ux/ux-01-audit-parcours.md`), `PRODUCT.md`, mise à jour documentation/Notion (Doc-First) & prototype UI validé sur 3 pages connectées sans cards inutiles (`prototypes/ux01_final/` : `installation.html`, `chat.html`, `pdfs.html`) avec signes mathématiques & tableaux pédagogiques
+- [x] **`[UX-02]`** (Validé) — Refonte du Design System v2 (`lib/core/theme/app_theme.dart`, `app_design_tokens.dart`, `dashed_border.dart`), `ThemeCubit` global persistant (`theme_cubit.dart`, `theme_storage.dart`), 3 widgets transverses (`lib/core/widgets/`), branchement Plein Soleil WCAG AAA sur les 3 écrans, documentation (`docs/ux/ux-02-design-system-v2.md`, `GLOSSARY.md`, `docs/decisions/0001-design-system-v2-hors-ligne-et-plein-soleil.md`) — `dart format`, `flutter analyze` (0 issue), `flutter test` (104 tests réussis)
+- [ ] **`[UX-03]`** — Refonte UI/UX de `TeacherChatScreen` & `MarkdownAnswerView`
+- [ ] **`[UX-04]`** — Refonte UI/UX de `ModelSetupScreen` & `SavedPdfsScreen`
+- [ ] **`[UX-05]`** — Validation accessibilité (WCAG AA/AAA, 360×640 dp, `textScaleFactor 1.3x`) & tests widgets
+
+## Statut Final - Validation Complète (Sprint 0 — Mission 1, 2, 3, E2E & Phases 1–2)
 - **Durcissement Phase 1 :**
   - Reconnaissance didactique multigrade : intégration stricte de `Double niveau` / `multi-niveau` / `cours double` / `classe double` dans le filtrage d'étapes pour éviter les répétitions de questions.
   - Détection fiabilisée des questions de cadrage : exclusion absolue des fiches d'exercices se terminant par un point d'interrogation.

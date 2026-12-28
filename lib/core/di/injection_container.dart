@@ -1,3 +1,5 @@
+import 'package:compagnon_pedagogique/core/theme/theme_cubit.dart';
+import 'package:compagnon_pedagogique/core/theme/theme_storage.dart';
 import 'package:compagnon_pedagogique/core/utils/disk_space_checker.dart';
 import 'package:compagnon_pedagogique/features/model_manager/data/model_manager_repository.dart';
 import 'package:compagnon_pedagogique/features/model_manager/presentation/cubit/model_manager_cubit.dart';
@@ -13,6 +15,14 @@ Future<void> initDependencies() async {
   // Utilitaires de base
   sl.registerLazySingleton<DiskSpaceChecker>(
     () => const SystemDiskSpaceChecker(),
+  );
+
+  // Thème global (Standard AA ↔ Plein Soleil WCAG AAA)
+  sl.registerLazySingleton<ThemePreferenceStorage>(
+    () => const FileThemePreferenceStorage(),
+  );
+  sl.registerLazySingleton<ThemeCubit>(
+    () => ThemeCubit(storage: sl<ThemePreferenceStorage>()),
   );
 
   // Features - Model Manager
